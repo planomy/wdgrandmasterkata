@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Writing Dojo | Grandmaster Kata</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/compromise"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&family=JetBrains+Mono:wght@700&family=Bungee&display=swap');
+
+        :root {
+            --dojo-red: #ef4444;
+            --dojo-dark: #0f172a;
+            --dojo-panel: rgba(30, 41, 59, 0.7);
+            --dojo-azure: #3b82f6; 
+        }
+
+        body {
+            background-color: var(--dojo-dark);
+            color: #f1f5f9;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+
+        .font-bungee { font-family: 'Bungee', cursive; }
+
+        .forge-input {
+            width: 100%;
+            min-height: 220px;
+            background: rgba(15, 23, 42, 0.8);
+            border: 2px solid #334155;
+            border-radius: 12px;
+            padding: 1.5rem;
+            font-size: 1.25rem;
+            color: #e2e8f0;
+            outline: none;
+            transition: all 0.3s ease;
+            resize: none;
+            line-height: 1.7;
+        }
+        .forge-input:focus {
+            border-color: var(--dojo-azure);
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.2);
+            background: rgba(15, 23, 42, 0.95);
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-5px); }
+            40%, 80% { transform: translateX(5px); }
+        }
+        .shake-error {
+            animation: shake 0.4s ease-in-out;
+            border-color: #ef4444 !important;
+            background: rgba(239, 68, 68, 0.1) !important;
+        }
+        .success-glow {
+            border-color: var(--dojo-azure) !important;
+            box-shadow: 0 0 30px rgba(59, 130, 246, 0.3) !important;
+            background: rgba(59, 130, 246, 0.05) !important;
+        }
+
+        .belt-glow { transition: all 0.5s ease; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+
+        .set-btn { background: #1e293b; border: 1px solid #334155; color: #64748b; }
+        .set-btn.active { background: var(--dojo-azure); border-color: #60a5fa; color: white; box-shadow: 0 0 10px rgba(59, 130, 246, 0.4); }
+
+        .guide-item {
+            padding: 14px;
+            border-radius: 12px;
+            border: 1px solid transparent;
+            transition: all 0.3s ease;
+            background: rgba(15, 23, 42, 0.4);
+            margin-bottom: 12px;
+        }
+        .guide-item.active-step {
+            background: rgba(59, 130, 246, 0.15);
+            border-color: rgba(59, 130, 246, 0.6);
+            box-shadow: 0 8px 24px rgba(59, 130, 246, 0.1);
+        }
+
+        body.light { background-color: #f8fafc; color: #0f172a; }
+        body.light .bg-slate-900 { background-color: #f1f5f9 !important; border-color: #cbd5e1 !important; }
+        body.light .bg-slate-950 { background-color: #ffffff !important; border-color: #cbd5e1 !important; }
+        body.light .text-white:not(.bg-blue-600) { color: #0f172a !important; }
+        body.light .forge-input { background-color: #ffffff !important; border-color: #cbd5e1 !important; color: #0f172a !important; }
+        body.light .guide-item { background: #f8fafc; border-color: #e2e8f0; }
+        body.light .guide-item.active-step { background: #eff6ff; border-color: #3b82f6; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4 transition-colors duration-300">
+
+    <!-- SETUP SCREEN -->
+    <div id="setup-screen" class="fixed inset-0 z-50 flex items-center justify-center p-6 bg-slate-950/95 backdrop-blur-md">
+        <div class="max-w-2xl w-full p-8 rounded-3xl bg-slate-900 border border-slate-700 shadow-2xl relative overflow-hidden">
+            <button onclick="toggleTheme()" class="theme-toggle-btn absolute top-6 right-6 w-10 h-10 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-lg hover:bg-slate-700 transition z-20">☀️</button>
+
+            <div class="absolute -top-20 -right-20 w-64 h-64 bg-blue-600 rounded-full blur-[100px] opacity-20 pointer-events-none"></div>
+            
+            <div class="text-center mb-8 relative z-10 flex flex-col items-center">
+                <div class="flex items-center justify-center gap-3 md:gap-4 mb-4">
+                    <svg class="w-10 h-10 md:w-12 md:h-12 text-blue-500 shrink-0" viewBox="0 0 64 64" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M4,12 Q32,24 60,12 L60,18 Q32,30 4,18 Z" />
+                        <rect x="15" y="20" width="6" height="12" />
+                        <rect x="29" y="24" width="6" height="8" />
+                        <rect x="43" y="20" width="6" height="12" />
+                        <rect x="6" y="32" width="52" height="6" rx="2" />
+                        <rect x="14" y="38" width="8" height="22" rx="2" />
+                        <rect x="42" y="38" width="8" height="22" rx="2" />
+                    </svg>
+                    <h1 class="text-2xl md:text-4xl text-white mt-1 font-bungee italic whitespace-nowrap" style="line-height: 1;">THE WRITING DOJO</h1>
+                </div>
+                <span class="text-4xl mb-3 block drop-shadow-xl">⚔️</span>
+                <p class="text-blue-500 font-black text-lg tracking-[0.2em] uppercase">Grandmaster Kata</p>
+            </div>
+            
+            <div class="mb-8 relative z-10 text-center">
+                <label class="block text-[10px] font-bold mb-3 text-slate-500 uppercase tracking-widest text-center">Select Narrative Trial</label>
+                <div class="flex justify-center gap-2 flex-wrap" id="set-selectors">
+                    <button onclick="selectSet(0)" class="set-btn active px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition">Iron Trial</button>
+                    <button onclick="selectSet(1)" class="set-btn px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition">Shadow Trial</button>
+                    <button onclick="selectSet(2)" class="set-btn px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition">Storm Trial</button>
+                    <button onclick="selectSet(3)" class="set-btn px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition">Dragon Trial</button>
+                    <button onclick="selectSet(4)" class="set-btn px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition">Void Trial</button>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 relative z-10">
+                <button onclick="startDojo('initiate')" class="flex flex-col items-center p-6 rounded-2xl bg-slate-800 border-2 border-slate-700 hover:border-blue-400 hover:bg-slate-700 transition group w-full">
+                    <span class="text-3xl mb-3">🥋</span>
+                    <h3 class="text-white font-black uppercase tracking-wider mb-2 text-center">The Initiate</h3>
+                    <p class="text-xs text-slate-400 text-center">Year 4 Level<br>Individual style mastery.</p>
+                </button>
+
+                <button onclick="startDojo('disciple')" class="flex flex-col items-center p-6 rounded-2xl bg-slate-800 border-2 border-blue-500 hover:bg-slate-700 hover:shadow-[0_0_20px_rgba(59,130,246,0.3)] transition group transform scale-105 w-full">
+                    <span class="text-3xl mb-3">⚔️</span>
+                    <h3 class="text-blue-400 font-black uppercase tracking-wider mb-2 text-center">The Disciple</h3>
+                    <p class="text-xs text-slate-400 text-center">Year 5/6 Level<br>Combination & Forms.</p>
+                </button>
+
+                <button onclick="startDojo('zenmaster')" class="flex flex-col items-center p-6 rounded-2xl bg-slate-800 border-2 border-slate-700 hover:border-purple-500 hover:bg-slate-700 transition group w-full">
+                    <span class="text-3xl mb-3">⛩️</span>
+                    <h3 class="text-white font-black uppercase tracking-wider mb-2 text-center">The Zen Master</h3>
+                    <p class="text-xs text-slate-400 text-center">Year 7+ Level<br>Full Narrative Katas.</p>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN APP -->
+    <div id="main-app" class="hidden w-full max-w-[1400px] flex flex-col relative z-10 h-[92vh]">
+        <div class="flex justify-between items-center mb-3 px-2">
+            <button onclick="returnToSetup()" class="text-slate-400 hover:text-blue-400 transition flex items-center gap-2 text-[11px] font-black uppercase tracking-widest z-20">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                Return to Selection
+            </button>
+            <button onclick="toggleTheme()" class="theme-toggle-btn w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-sm hover:bg-slate-700 transition z-20 shadow-lg">☀️</button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 flex-1 min-h-0">
+            <!-- LEFT PANEL: The Ninja -->
+            <div class="lg:col-span-3 bg-slate-900/80 rounded-3xl border border-slate-700 p-6 flex flex-col items-center justify-between shadow-xl backdrop-blur-sm relative">
+                <div class="w-full text-center">
+                    <div class="text-[10px] font-bold text-slate-500 uppercase tracking-[0.2em] mb-1" id="tier-display">Tier: Disciple</div>
+                    <h2 class="text-2xl font-black text-white uppercase italic tracking-tighter" id="belt-name-display">White Belt</h2>
+                    <div class="mt-4 flex justify-center gap-1 w-full" id="progress-dots"></div>
+                </div>
+
+                <div class="relative w-full aspect-square max-w-[280px] my-auto flex items-center justify-center">
+                    <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" class="w-full h-full drop-shadow-2xl">
+                        <circle cx="100" cy="100" r="85" id="ninja-glow" fill="#1e293b" opacity="0.6" class="belt-glow transition-all duration-700"/>
+                        <!-- Body: Updated to deep Midnight Charcoal -->
+                        <path d="M 50 120 Q 50 100 70 95 L 130 95 Q 150 100 150 120 L 155 180 L 45 180 Z" fill="#111827"/>
+                        <!-- Head: Updated to deep Midnight Charcoal -->
+                        <circle cx="100" cy="75" r="45" fill="#111827"/>
+                        <path d="M 65 70 Q 100 55 135 70 Q 135 90 100 95 Q 65 90 65 70 Z" fill="#fcd34d"/>
+                        <circle cx="85" cy="72" r="4" fill="#0f172a"/>
+                        <circle cx="115" cy="72" r="4" fill="#0f172a"/>
+                        <path d="M 75 62 L 95 68 M 125 62 L 105 68" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+                        <!-- Arms: Updated to deep Midnight Charcoal -->
+                        <path d="M 50 120 Q 30 140 35 175" fill="none" stroke="#111827" stroke-width="22" stroke-linecap="round"/>
+                        <path d="M 150 120 Q 170 140 165 175" fill="none" stroke="#111827" stroke-width="22" stroke-linecap="round"/>
+                        <path id="ninja-belt" d="M 52 135 L 148 135 L 146 155 L 54 155 Z" fill="#ffffff" class="belt-glow transition-all duration-300"/>
+                        <rect x="88" y="132" width="24" height="26" rx="4" fill="#ffffff" id="ninja-belt-knot" class="belt-glow transition-all duration-300"/>
+                        <path id="ninja-belt-tail1" d="M 94 158 L 82 190 L 98 190 Z" fill="#ffffff" class="belt-glow transition-all duration-300"/>
+                        <path id="ninja-belt-tail2" d="M 106 158 L 118 185 L 102 185 Z" fill="#ffffff" class="belt-glow transition-all duration-300"/>
+                    </svg>
+                </div>
+
+                <div id="sensei-feedback" class="w-full bg-slate-950 border-l-4 border-blue-500 p-4 rounded-r-xl min-h-[100px] flex items-center shadow-inner">
+                    <p class="text-sm text-slate-300 italic">"Model the masters. Precision in every form."</p>
+                </div>
+            </div>
+
+            <!-- MIDDLE PANEL: Editor -->
+            <div class="lg:col-span-6 flex flex-col gap-4">
+                <div class="bg-slate-900/80 rounded-3xl border border-slate-700 p-8 shadow-xl">
+                    <h3 class="text-[11px] font-black text-slate-400 uppercase tracking-[0.2em] mb-2 flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
+                        Narrative Objective
+                    </h3>
+                    <div id="target-tell" class="text-xl font-bold text-slate-200 leading-relaxed border-l-2 border-blue-500 pl-4 italic"></div>
+                </div>
+
+                <div class="flex-1 bg-slate-900/80 rounded-3xl border border-slate-700 p-8 shadow-xl flex flex-col relative">
+                    <textarea id="forge-textarea" class="forge-input flex-1" placeholder="Perform your Kata here..." oninput="updateWordCount(); clearErrors();" spellcheck="false"></textarea>
+                    
+                    <div class="mt-6 flex justify-between items-center">
+                        <div class="text-xs font-bold text-slate-500" id="word-counter">Sentences: 0</div>
+                        <button id="btn-forge" onclick="attemptKata()" class="px-10 py-4 rounded-xl bg-blue-600 text-white font-black uppercase tracking-widest text-sm shadow-[0_0_20px_rgba(59,130,246,0.4)] transition transform hover:scale-105 italic flex items-center gap-2">
+                            <span>ALIGN KATA</span> 🌊
+                        </button>
+                        <button id="btn-next" onclick="nextLevel()" class="hidden px-10 py-4 rounded-xl bg-green-600 text-white font-black uppercase tracking-widest text-sm shadow-[0_0_20px_rgba(34,197,94,0.4)] transition transform hover:scale-105 italic flex items-center gap-2">
+                            <span>NEXT BELT</span> 🥋
+                        </button>
+                    </div>
+
+                    <div id="export-controls" class="mt-6 pt-4 border-t border-slate-800 flex justify-end gap-3 hidden">
+                        <button onclick="copyLog()" class="px-4 py-2 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-[10px] font-bold uppercase tracking-widest hover:bg-slate-700 transition">Copy Log</button>
+                        <a href="mailto:" id="email-log-btn" onclick="emailLog(this)" class="px-4 py-2 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-[10px] font-bold uppercase tracking-widest hover:bg-slate-700 transition" style="text-decoration: none;">✉️ Email Sensei</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT PANEL: Blueprint Sidebar -->
+            <div class="lg:col-span-3 bg-slate-900/80 rounded-3xl border border-slate-700 p-6 flex flex-col shadow-xl backdrop-blur-sm relative overflow-hidden">
+                <h3 class="text-[10px] font-black text-blue-400 uppercase tracking-[0.2em] mb-4 flex items-center gap-1">
+                    📜 The Kata Blueprint
+                </h3>
+                <div id="blueprint-container" class="space-y-4 overflow-y-auto pr-1 pb-4">
+                    <!-- Steps and examples injected here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <div id="victory-screen" class="fixed inset-0 z-[100] flex items-center justify-center p-6 bg-slate-950/95 backdrop-blur-md hidden">
+        <div class="max-w-md w-full p-10 rounded-3xl bg-slate-900 border-2 border-blue-500 shadow-[0_0_50px_rgba(59,130,246,0.3)] text-center">
+            <div class="text-6xl mb-4">🥋</div>
+            <h2 class="text-4xl font-black mb-2 text-blue-500 uppercase tracking-tighter italic">Grandmaster Scribe!</h2>
+            <p class="text-slate-300 mb-6 text-sm">You have mastered the narrative Kata. Return to the dojo for your next trial.</p>
+            <button onclick="location.reload()" class="w-full py-4 rounded-xl bg-blue-600 text-white font-black text-lg hover:bg-blue-500 transition uppercase tracking-widest italic">Return to Dojo</button>
+        </div>
+    </div>
+
+    <div id="confirm-modal" class="fixed inset-0 z-[200] flex items-center justify-center p-6 bg-slate-950/95 backdrop-blur-md hidden">
+        <div class="max-w-sm w-full p-8 rounded-3xl bg-slate-900 border border-slate-700 shadow-2xl text-center">
+            <h2 class="text-2xl font-black mb-2 text-red-500 uppercase tracking-tighter italic">Abandon Trial?</h2>
+            <p class="text-slate-300 mb-8 text-sm">Your current progress will be lost.</p>
+            <div class="grid grid-cols-2 gap-4 mt-6">
+                <button onclick="cancelReturn()" class="py-3 rounded-xl bg-slate-800 text-slate-300 font-bold uppercase tracking-widest">Cancel</button>
+                <button onclick="confirmReturn()" class="py-3 rounded-xl bg-red-600 text-white font-bold uppercase tracking-widest">Return</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const beltColors = [
+            { name: "White Belt", hex: "#ffffff", id: "white" },
+            { name: "Yellow Belt", hex: "#fde047", id: "yellow" },
+            { name: "Orange Belt", hex: "#f97316", id: "orange" },
+            { name: "Green Belt", hex: "#22c55e", id: "green" },
+            { name: "Blue Belt", hex: "#3b82f6", id: "blue" },
+            { name: "Purple Belt", hex: "#a855f7", id: "purple" },
+            { name: "Red Belt", hex: "#ef4444", id: "red" },
+            { name: "Brown Belt", hex: "#78350f", id: "brown" },
+            { name: "Black Belt", hex: "#111827", id: "black" },
+            { name: "Grandmaster", hex: "#fbbf24", id: "gold" }
+        ];
+
+        const typeIcons = {
+            "Action": "⚔️", "Description": "👁️", "Thinking": "🧘", 
+            "Feeling": "💓", "Atmosphere": "🌫️", "Story": "📜", "Dialogue": "🗣️"
+        };
+
+        const themedExamples = {
+            0: { // Iron (Knights)
+                "Action": "Lunging from the velvet shadows, the knight drop his heavy visor with a metallic clang.",
+                "Description": "Beneath the cold silver moonlight, the ancient portcullis stood as a rusted, iron skeleton of a forgotten age.",
+                "Thinking": "Surely, the guard’s heavy, rhythmic footsteps were nothing more than rhythmic bait for an invisible trap.",
+                "Feeling": "Despite years of iron-willed training, a cold, prickling dread crawled up his spine like a thousand tiny needles.",
+                "Atmosphere": "An oppressive, heavy silence hung over the ruins, thick enough to taste like copper and wet earth.",
+                "Story": "Legend whispered that these hollowed halls once echoed with the boisterous laughter of a thousand feast nights.",
+                "Dialogue": "‘Yield,’ the intruder hissed, the word sharp enough to slice through the heavy, stagnant air."
+            },
+            1: { // Shadow (Ninjas)
+                "Action": "Slipping through the high rafters, the assassin vanished into the thick velvet shadows above the target.",
+                "Description": "A curved, obsidian blade hung at his waist, its edge polished to a mirror-like finish.",
+                "Thinking": "If the sentinel turned even an inch to the left, the entire infiltration was lost to history.",
+                "Feeling": "Ice-cold precision replaced the frantic pounding of his heart as he reached for the scroll.",
+                "Atmosphere": "The midnight air smelled of cherry blossoms and the damp, metallic tang of ancient stone.",
+                "Story": "He had been trained in these shadows since he was old enough to walk, a ghost in a world of men.",
+                "Dialogue": "‘Not a sound,’ he whispered, the words barely more than a breath against the darkness."
+            },
+            2: { // Storm (Survival)
+                "Action": "Bracing against the howling gale, Elias slammed the splintering cabin door shut with a desperate heave.",
+                "Description": "Outside, the grey hurricane was a churning wall of salt-spray and jagged, flying wreckage.",
+                "Thinking": "Surely the small wooden roof wouldn't survive another hour of this relentless, bone-shaking force.",
+                "Feeling": "The numbing cold of the salt-water bit into his skin like a thousand tiny, frozen knives.",
+                "Atmosphere": "A violent, screaming wind tore through the cracks in the logs, extinguishing the last candle.",
+                "Story": "His grandfather always swore the Great Storm would return, but the villagers had long forgotten the warnings.",
+                "Dialogue": "‘Hold the line!’ he shouted to himself, though the wind greedily swallowed his voice."
+            },
+            3: { // Dragon (Magic)
+                "Action": "Chanting the ancient runes of power, the arch-mage wove a shimmering web of blinding golden light.",
+                "Description": "The dragon’s scales, each the size of a heavy shield, shimmered with an iridescent, dark magic.",
+                "Thinking": "If his concentration faltered for even a single second, the entire city would be reduced to ash.",
+                "Feeling": "The raw energy of the earth surged through his veins, hot, electric, and terrifyingly vast.",
+                "Atmosphere": "The air crackled with invisible power, standing the hair on his arms up as the sky turned violet.",
+                "Story": "Forbidden legends told of a time when man and beast shared the high skies in a bloody, eternal peace.",
+                "Dialogue": "‘Burn no more,’ the wizard intoned, his voice echoing like a crack of thunder across the valley."
+            },
+            4: { // Void (Sci-Fi)
+                "Action": "Adjusting the vibrating pressure seal, the pilot watched the distant stars blur into long light-streaks.",
+                "Description": "The sleek, titanium hull groaned under the massive, agonizing force of the hyper-drive engagement.",
+                "Thinking": "Perhaps the faint distress signal from the outer colony had been a lethal decoy all along.",
+                "Feeling": "The eerie, zero-gravity silence made his head spin with a dizzying, stomach-churning weightlessness.",
+                "Atmosphere": "Fluorescent lights flickered rhythmically in the cockpit, casting long, distorted shadows across the glass.",
+                "Story": "Centuries ago, Earth had been more than just a dusty red myth in a corrupted database.",
+                "Dialogue": "‘Engage thrusters,’ the computer spoke with a calm, robotic female voice that felt entirely too human."
+            }
+        };
+
+        const dojoDataPools = {
+            initiate: [
+                { type: "Mastery", blueprint: ["Action"], 
+                  objs: ["A knight's heavy movement.", "A ninja's silent roll.", "A survivor's desperate leap.", "A wizard's sudden gesture.", "A pilot's mechanical twitch."] },
+                { type: "Mastery", blueprint: ["Description"], 
+                  objs: ["A mysterious ancient sword.", "A glowing obsidian blade.", "A grey hurricane wall.", "The dragon's iridescent scales.", "A sleek titanium hull."] },
+                { type: "Mastery", blueprint: ["Thinking"], 
+                  objs: ["Doubt about the castle walls.", "Worry about the sentinel.", "Fear of the small wooden roof.", "Focus on the spell's stability.", "Suspicion of the distress signal."] },
+                { type: "Mastery", blueprint: ["Feeling"], 
+                  objs: ["The weight of an ancestral sword.", "The ice-cold precision of a ghost.", "The numbing cold of salt-water.", "The electric surge of earth energy.", "The dizzying weightlessness of space."] },
+                { type: "Mastery", blueprint: ["Atmosphere"], 
+                  objs: ["The rhythm of deafening war-drums.", "The scent of cherry blossoms.", "A violent, screaming wind.", "The crackle of invisible power.", "Fluorescent cockpit shadows."] },
+                { type: "Mastery", blueprint: ["Story"], 
+                  objs: ["Generations of family defense.", "Shadow training from childhood.", "A forgotten grandfather's warning.", "Forbidden legends of the sky.", "A dusty red myth of Earth."] },
+                { type: "Mastery", blueprint: ["Dialogue"], 
+                  objs: ["A commander's battle cry.", "A whisper against the darkness.", "A shout swallowed by wind.", "A thunderous wizard's decree.", "A robotic computer voice."] },
+                { type: "Form", blueprint: ["Action", "Description"], 
+                  objs: ["A hero enters the hall.", "An assassin picks a tool.", "A survivor braces for impact.", "A mage prepares for a duel.", "A pilot enters the hangar."] },
+                { type: "Form", blueprint: ["Action", "Atmosphere"], 
+                  objs: ["Scaling the outer wall.", "Slipping into the crypt.", "Sealing the cabin door.", "Summoning the storm.", "Exiting the airlock."] },
+                { type: "Form", blueprint: ["Action", "Thinking"], 
+                  objs: ["A choice at the gate.", "A decision in the rafters.", "A realization in the rain.", "A doubt in the ritual.", "A trap in the sector."] }
+            ],
+            disciple: [
+                { type: "Mastery", blueprint: ["Story"], 
+                  objs: ["Ten generations of keep defense.", "The origin of the ghost training.", "The return of the Great Storm.", "The peace of man and beast.", "The myth of the red planet."] },
+                { type: "Mastery", blueprint: ["Dialogue"], 
+                  objs: ["Ordering troops to the wall.", "Whispering 'not a sound'.", "Shouting 'hold the line'.", "Intoning 'burn no more'.", "Speaking 'engage thrusters'."] },
+                { type: "Orientation", blueprint: ["Action", "Description", "Story"], 
+                  objs: ["A weary king's return.", "An assassin's home-coming.", "A survivor's old legacy.", "The arch-mage's birthright.", "A scavenger's ancient find."] },
+                { type: "Orientation", blueprint: ["Action", "Atmosphere", "Description"], 
+                  objs: ["Reaching the inner keep.", "Infiltrating the vault.", "Entering the eye of the gale.", "Finding the dragon's lair.", "Approaching the Mothership."] },
+                { type: "Orientation", blueprint: ["Action", "Thinking", "Feeling"], 
+                  objs: ["The commander's heavy choice.", "The spy's internal panic.", "The hiker's final hope.", "The warlock's sudden dread.", "The pilot's growing fear."] },
+                { type: "Rising Action", blueprint: ["Action", "Atmosphere", "Feeling"], 
+                  objs: ["The gate is breached.", "The trap is sprung.", "The ice begins to crack.", "The dragon awakens.", "The oxygen levels spike."] },
+                { type: "Complication", blueprint: ["Action", "Story", "Thinking"], 
+                  objs: ["Betrayal in the ranks.", "The target is a decoy.", "The shelter is occupied.", "The magic is corrupt.", "The system is rewriting."] },
+                { type: "Resolution", blueprint: ["Action", "Feeling", "Thinking"], 
+                  objs: ["Forgiving an enemy.", "Escaping the shadows.", "Accepting the loss.", "Earning the title.", "Reaching the stars."] },
+                { type: "Tension", blueprint: ["Action", "Thinking", "Atmosphere"], 
+                  objs: ["Shadows lengthen in the hall.", "Footsteps approach the rafters.", "The wind snapping the logs.", "The air crackling with violet.", "A countdown on the monitor."] },
+                { type: "Finale", blueprint: ["Action", "Description", "Thinking", "Feeling"], 
+                  objs: ["The fall of the fortress.", "The completion of the heist.", "The end of the storm.", "The slaying of the beast.", "The jump to light-speed."] }
+            ],
+            zenmaster: [
+                { type: "Kata", blueprint: ["Action", "Description", "Story", "Thinking"], 
+                  objs: ["The Fall of a Legendary King.", "The Night of the Silent Viper.", "The Eye of the Great Storm.", "The Breaking of the Dragon Pact.", "The Final Breach of Sector 7."] },
+                { type: "Kata", blueprint: ["Action", "Atmosphere", "Description", "Feeling"], 
+                  objs: ["The Viper Assassin Strikes.", "A Shadow in the Garden.", "Cold Fury of the Mountain.", "Descent of the Red Terror.", "The Ghost of the Nebula."] },
+                { type: "Kata", blueprint: ["Action", "Thinking", "Feeling", "Story"], 
+                  objs: ["Finding a Shallow Grave.", "Betrayal in the Shadows.", "The Scars of the Tundra.", "The Cost of Forbidden Magic.", "Artifact of a Lost Age."] },
+                { type: "Kata", blueprint: ["Action", "Atmosphere", "Thinking", "Feeling"], 
+                  objs: ["The Ritual of Ascension.", "The Infiltration ritual.", "The Survival ritual.", "The Magic ritual.", "The Binary ritual."] },
+                { type: "Kata", blueprint: ["Action", "Thinking", "Feeling", "Atmosphere"], 
+                  objs: ["Reactor Core Meltdown.", "The Siege engine's roar.", "The Hurricane's eye.", "The Dragon's final breath.", "The Station's explosion."] },
+                { type: "Kata", blueprint: ["Action", "Feeling", "Story", "Thinking"], 
+                  objs: ["The Hero's Redemption.", "The Outcast's Revenge.", "The Exile's Legacy.", "The Wizard's Sacrifice.", "The Android's Soul."] },
+                { type: "Kata", blueprint: ["Action", "Atmosphere", "Description", "Thinking"], 
+                  objs: ["The Silent Heist.", "The Midnight Ambush.", "The Arctic Crossing.", "The Sacred Grove.", "The Void Elevator."] },
+                { type: "Kata", blueprint: ["Action", "Story", "Description", "Atmosphere"], 
+                  objs: ["The Dragon's Hoard Revealed.", "The Hidden Temple.", "The Wreckage site.", "The High Altar.", "The Galactic Center."] },
+                { type: "Kata", blueprint: ["Action", "Thinking", "Feeling", "Dialogue"], 
+                  objs: ["Trapped in the Airlock.", "Cornered in the keep.", "Ensnared by the cult.", "Surrounded by wolves.", "Lost in the mainframe."] },
+                { type: "Kata", blueprint: ["Action", "Description", "Thinking", "Feeling", "Atmosphere", "Story"], 
+                  objs: ["The Legend Rises from Ruin.", "A Master rises.", "A World changes.", "A Spell breaks.", "A Voyage begins."] }
+            ]
+        };
+
+        let currentTier = 'disciple';
+        let currentLevel = 0;
+        let activeData = [];
+        let forgeLog = []; 
+        let currentSetIndex = 0; 
+        let isLightMode = false; 
+
+        function toggleTheme() {
+            isLightMode = !isLightMode;
+            document.body.classList.toggle('light');
+            document.querySelectorAll('.theme-toggle-btn').forEach(btn => btn.innerHTML = isLightMode ? '🌙' : '☀️');
+            if (activeData.length > 0) loadLevel();
+        }
+
+        function selectSet(index) {
+            currentSetIndex = index;
+            document.querySelectorAll('.set-btn').forEach((btn, i) => i === index ? btn.classList.add('active') : btn.classList.remove('active'));
+        }
+
+        function startDojo(tier) {
+            currentTier = tier; currentLevel = 0; forgeLog = []; 
+            activeData = dojoDataPools[tier];
+            document.getElementById('setup-screen').classList.add('hidden');
+            document.getElementById('main-app').classList.remove('hidden');
+            document.getElementById('tier-display').innerText = `Tier: ${tier.charAt(0).toUpperCase() + tier.slice(1)}`;
+            buildProgressDots(); loadLevel();
+        }
+
+        function returnToSetup() {
+            if (currentLevel > 0) document.getElementById('confirm-modal').classList.remove('hidden');
+            else confirmReturn();
+        }
+
+        function cancelReturn() { document.getElementById('confirm-modal').classList.add('hidden'); }
+        function confirmReturn() { location.reload(); }
+
+        function buildProgressDots() {
+            const container = document.getElementById('progress-dots');
+            container.innerHTML = '';
+            for(let i=0; i<10; i++) {
+                const dot = document.createElement('div');
+                dot.id = `dot-${i}`;
+                dot.className = `w-6 h-2 rounded-full transition-all duration-300 bg-slate-700`;
+                container.appendChild(dot);
+            }
+        }
+
+        function loadLevel() {
+            const levelInfo = activeData[currentLevel];
+            const beltData = beltColors[currentLevel];
+            let displayColor = (isLightMode && beltData.id === 'white') ? '#0f172a' : beltData.hex;
+
+            document.getElementById('belt-name-display').innerText = beltData.name;
+            document.getElementById('belt-name-display').style.color = displayColor;
+            document.getElementById('target-tell').innerText = levelInfo.objs[currentSetIndex];
+            
+            updateBlueprintUI(0);
+            
+            const textarea = document.getElementById('forge-textarea');
+            textarea.value = ''; textarea.focus();
+            updateWordCount(); clearErrors();
+            updateNinjaBelt(beltData.hex, currentLevel === 8, currentLevel === 9);
+            
+            for(let i=0; i<10; i++) {
+                const dot = document.getElementById(`dot-${i}`);
+                if (i < currentLevel) { dot.style.backgroundColor = beltColors[i].hex; dot.style.opacity = '0.4'; }
+                else if (i === currentLevel) { dot.style.backgroundColor = beltColors[i].hex; dot.style.boxShadow = `0 0 10px ${beltColors[i].hex}`; dot.style.opacity = '1'; }
+                else { dot.style.backgroundColor = isLightMode ? '#cbd5e1' : '#334155'; dot.style.opacity = '1'; }
+            }
+
+            senseiSpeak(levelInfo.blueprint.length === 1 ? `Master the strike.` : `Perform the Kata.`, "#94a3b8");
+            document.getElementById('btn-forge').classList.remove('hidden');
+            document.getElementById('btn-next').classList.add('hidden');
+        }
+
+        function updateBlueprintUI(activeIdx) {
+            const levelInfo = activeData[currentLevel];
+            const bpContainer = document.getElementById('blueprint-container');
+            const examples = themedExamples[currentSetIndex];
+            
+            bpContainer.innerHTML = levelInfo.blueprint.map((step, i) => `
+                <div class="guide-item ${i === activeIdx ? 'active-step' : ''}">
+                    <div class="text-[10px] font-black ${i === activeIdx ? 'text-blue-400' : 'text-slate-500'} uppercase mb-1">
+                        ${typeIcons[step]} ${i+1}. ${step}
+                    </div>
+                    <p class="text-[10px] text-slate-400 italic leading-tight">"${examples[step]}"</p>
+                </div>
+            `).join('');
+        }
+
+        function updateNinjaBelt(hexCode, isBlack, isGold) {
+            const beltPaths = ['ninja-belt', 'ninja-belt-knot', 'ninja-belt-tail1', 'ninja-belt-tail2'];
+            beltPaths.forEach(id => {
+                const el = document.getElementById(id);
+                if(el) {
+                    el.setAttribute('fill', (isLightMode && hexCode === '#ffffff') ? '#e2e8f0' : hexCode);
+                    if(isBlack) el.setAttribute('stroke', '#334155');
+                    else if(isGold) el.setAttribute('stroke', '#b45309');
+                    else el.removeAttribute('stroke');
+                }
+            });
+        }
+
+        function updateWordCount() {
+            const text = document.getElementById('forge-textarea').value;
+            const sentences = getSentences(text);
+            const blueprint = activeData[currentLevel].blueprint;
+            document.getElementById('word-counter').innerText = `Sentences: ${sentences.length} / ${blueprint.length}`;
+            updateBlueprintUI(sentences.length);
+        }
+
+        function clearErrors() {
+            const textarea = document.getElementById('forge-textarea');
+            textarea.classList.remove('shake-error', 'success-glow');
+        }
+
+        function senseiSpeak(msg, colorHex) {
+            const box = document.getElementById('sensei-feedback');
+            box.style.borderLeftColor = colorHex;
+            box.innerHTML = `<p class="text-sm font-bold italic" style="color: ${colorHex}">${msg}</p>`;
+        }
+
+        function attemptKata() {
+            const text = document.getElementById('forge-textarea').value.trim();
+            const levelInfo = activeData[currentLevel];
+            const sentences = getSentences(text);
+
+            if (sentences.length < levelInfo.blueprint.length) {
+                triggerError(`Form incomplete. Need ${levelInfo.blueprint.length} strike(s).`);
+                return;
+            }
+
+            if (levelInfo.blueprint.length > 1) {
+                const hasVerb = nlp(sentences[0]).verbs().length > 0;
+                if (!hasVerb) { triggerError("Kata fail! Form must start with an Action."); return; }
+                if (nlp(text).verbs().length > (levelInfo.blueprint.length * 1.5) + 1) {
+                    triggerError("Action creep detected! Silence the character.");
+                    return;
+                }
+            }
+            triggerSuccess();
+        }
+
+        function triggerError(msg) {
+            const textarea = document.getElementById('forge-textarea');
+            textarea.classList.add('shake-error');
+            senseiSpeak(`❌ ${msg}`, "#ef4444");
+        }
+
+        function triggerSuccess() {
+            const textarea = document.getElementById('forge-textarea');
+            textarea.classList.add('success-glow');
+            if (!forgeLog[currentLevel]) {
+                forgeLog[currentLevel] = {
+                    belt: beltColors[currentLevel].name,
+                    objective: activeData[currentLevel].objs[currentSetIndex],
+                    blueprint: activeData[currentLevel].blueprint.join(' → '),
+                    forged: textarea.value.trim()
+                };
+                document.getElementById('export-controls').classList.remove('hidden');
+            }
+            confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 }, colors: [beltColors[currentLevel].hex, '#3b82f6', '#ffffff'] });
+            senseiSpeak(`✅ Kata aligned. Form is pure.`, "#3b82f6");
+            document.getElementById('btn-forge').classList.add('hidden');
+            document.getElementById('btn-next').classList.remove('hidden');
+        }
+
+        function nextLevel() {
+            currentLevel++;
+            if (currentLevel >= 10) document.getElementById('victory-screen').classList.remove('hidden');
+            else loadLevel();
+        }
+
+        function getSentences(text) { return text.split(/[.!?]+/).filter(s => s.trim().length > 0); }
+
+        function generateLogHTML() {
+            const tierNames = { initiate: "The Initiate", disciple: "The Disciple", zenmaster: "The Zen Master" };
+            let html = `<div style="color: #000000; font-family: Arial; font-size: 11pt;">`;
+            html += `<strong>WRITING DOJO: GRANDMASTER KATA LOG</strong><br>Tier: ${tierNames[currentTier]}<br><br>`;
+            forgeLog.forEach((entry) => {
+                if(!entry) return;
+                html += `<span>${entry.belt} - <em>"${entry.objective}"</em> - <u>Blueprint [${entry.blueprint}]</u>: <strong>${entry.forged}</strong></span><br>`;
+            });
+            html += `</div>`;
+            return html;
+        }
+
+        function copyLog() {
+            const temp = document.createElement("div"); temp.innerHTML = generateLogHTML();
+            temp.style.position = "absolute"; temp.style.left = "-9999px"; document.body.appendChild(temp); 
+            const range = document.createRange(); range.selectNodeContents(temp);
+            const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+            document.execCommand("copy"); document.body.removeChild(temp);
+            senseiSpeak("Kata log copied to clipboard.", "#3b82f6");
+        }
+
+        function emailLog(el) {
+            const text = forgeLog.filter(Boolean).map(e => `${e.belt} - "${e.objective}" - [${e.blueprint}]: ${e.forged}`).join('\n\n');
+            const subject = encodeURIComponent(`Writing Dojo: Grandmaster Kata Log`);
+            const body = encodeURIComponent(`WRITING DOJO: GRANDMASTER KATA LOG\n\n${text}`);
+            el.href = `mailto:?subject=${subject}&body=${body}`;
+        }
+
+        document.getElementById('forge-textarea').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                if (!document.getElementById('btn-forge').classList.contains('hidden')) attemptKata();
+                else nextLevel();
+            }
+        });
+    </script>
+</body>
+</html>
